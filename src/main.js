@@ -12,9 +12,24 @@ import { MidiInput } from './input/midi.js';
 import { GuitarAudioInput } from './input/guitarAudio.js';
 import { KeyboardDisplay } from './display/keyboard.js';
 import { renderChordDiagram } from './display/guitarTab.js';
+import { Fireworks } from './display/fireworks.js';
 import favoriteSongs from './data/favoriteSongs.json';
 
 const app = document.getElementById('app');
+const fireworks = new Fireworks(document.getElementById('fireworks-canvas'));
+let lastFiredChordKey = null;
+
+/** Sprays a burst of dots in the chord's own gradient colours — fires once per newly-played chord, not on every held-note update. */
+function fireChordBurst(chord) {
+  if (!chord) {
+    lastFiredChordKey = null;
+    return;
+  }
+  const key = `${chord.root}:${chord.quality}`;
+  if (key === lastFiredChordKey) return;
+  lastFiredChordKey = key;
+  fireworks.burst(chordColor(chord.quality).stops);
+}
 
 const state = {
   screen: 'setup', // setup | idle | recording | keyChoice | askSwitch | chooseChord | suggestions
@@ -25,8 +40,9 @@ const state = {
   recorder: new Recorder(),
   keyDetector: new KeyDetector(),
   unlocks: new UnlockTracker(),
-  takeChords: [], // chords detected from the most recently submitted take
+  takeChords: [], // raw chord events from the most recently submitted take
   keyChoiceCandidates: [],
+  keyChoiceReturnScreen: 'chooseChord',
   askSwitchInfo: null,
   currentChordIndex: null,
   stayDarkness: 0,
@@ -78,7 +94,8 @@ async function connectMidi() {
   midiInput = new MidiInput({
     onHeldNotesChange: (notes) => {
       state.heldNotes = notes;
-      state.liveChord = notes.length >= 2 ? detectChord(notes, {}) : null;
+      state.liveChord = notes.length >= 2 ? detectChord(notes, { key: state.keyDetector.confirmedKey }) : null;
+      fireChordBurst(state.liveChord);
       renderLiveBar();
     },
     onChordEvent: (evt) => {
@@ -102,7 +119,8 @@ async function connectGuitar() {
     onChordWindow: ({ notes, bassNote }) => {
       const evt = { notes, velocities: notes.map(() => 90), startedAt: performance.now(), endedAt: performance.now(), spreadMs: 120, bassNote };
       state.heldNotes = notes;
-      state.liveChord = detectChord(notes, { bassNote });
+      state.liveChord = detectChord(notes, { bassNote, key: state.keyDetector.confirmedKey });
+      if (state.liveChord) fireworks.burst(chordColor(state.liveChord.quality).stops);
       registerChordPlayed(notes);
       if (state.recorder.recording) {
         state.recorder.addChordEvent(evt);
@@ -138,10 +156,10 @@ function submitRecording() {
   for (const evt of events) state.keyDetector.addChord(evt.notes);
   const evaluation = state.keyDetector.evaluate();
 
-  state.takeChords = events.map((evt) => ({ ...evt, raw: detectChord(evt.notes, { bassNote: evt.bassNote }) }));
+  state.takeChords = events;
 
   if (evaluation.status === 'choose_key') {
-    setState({ screen: 'keyChoice', keyChoiceCandidates: evaluation.candidates });
+    setState({ screen: 'keyChoice', keyChoiceCandidates: evaluation.candidates, keyChoiceReturnScreen: 'chooseChord' });
   } else if (evaluation.status === 'ask_switch') {
     setState({ screen: 'askSwitch', askSwitchInfo: evaluation });
   } else {
@@ -149,14 +167,30 @@ function submitRecording() {
   }
 }
 
+/** Lets you revisit the key choice later (from chooseChord or suggestions) without re-recording anything. */
+function openKeyChooser(returnScreen) {
+  const { candidates, needsMoreData } = state.keyDetector.guessKey();
+  if (needsMoreData) return;
+  const confirmed = state.keyDetector.confirmedKey;
+  const top = candidates.slice(0, 3);
+  if (confirmed && !top.some((c) => c.tonic === confirmed.tonic && c.mode === confirmed.mode)) {
+    top.unshift({ ...confirmed, confidence: null });
+  }
+  setState({ screen: 'keyChoice', keyChoiceCandidates: top, keyChoiceReturnScreen: returnScreen });
+}
+
 function chooseKey(key) {
   state.keyDetector.confirmKey(key);
-  setState({ screen: 'chooseChord' });
+  setState({ screen: state.keyChoiceReturnScreen });
 }
 
 function resolveAskSwitch(accept) {
   if (accept) state.keyDetector.confirmKey(state.askSwitchInfo.proposedKey);
   setState({ screen: 'chooseChord', askSwitchInfo: null });
+}
+
+function chordForEvent(evt) {
+  return detectChord(evt.notes, { key: state.keyDetector.confirmedKey, bassNote: evt.bassNote });
 }
 
 function selectLeftOffChord(index) {
@@ -183,12 +217,14 @@ function shell(innerHtml) {
         <h1>${APP_NAME}</h1>
         ${state.inputMode ? `<span class="input-mode-badge">${state.inputMode === 'midi' ? 'Piano / MIDI' : 'Guitar'}</span>` : ''}
       </header>
+      ${state.inputMode ? liveChordHtml() : ''}
       <main>${innerHtml}</main>
       <div id="toast-container">${state.toast ? `<div class="toast">${state.toast}</div>` : ''}</div>
       ${progressModalHtml()}
     </div>
   `;
   attachGlobalListeners();
+  updateLiveMatchHighlight();
 }
 
 function attachGlobalListeners() {
@@ -261,19 +297,29 @@ function renderSetup() {
 function liveChordHtml() {
   return `
     <div class="live-bar">
-      <span class="live-label">Now playing</span>
-      <span class="live-chord">${state.liveChord ? state.liveChord.symbol : (state.heldNotes.length ? '…' : '—')}</span>
+      <span class="live-label">You're playing</span>
+      <span class="live-chord">${state.liveChord ? state.liveChord.symbol : state.heldNotes.length ? '…' : '—'}</span>
     </div>`;
 }
 
 function renderLiveBar() {
   const bar = app.querySelector('.live-chord');
   if (bar) bar.textContent = state.liveChord ? state.liveChord.symbol : state.heldNotes.length ? '…' : '—';
+  updateLiveMatchHighlight();
+}
+
+/** While browsing suggestions, highlight the card that matches what's currently being played. */
+function updateLiveMatchHighlight() {
+  if (state.screen !== 'suggestions') return;
+  const match = state.liveChord;
+  app.querySelectorAll('.suggestion-card').forEach((el) => {
+    const isMatch = !!match && Number(el.dataset.root) === match.root && el.dataset.quality === match.quality;
+    el.classList.toggle('card-live-match', isMatch);
+  });
 }
 
 function renderIdle() {
   shell(`
-    ${liveChordHtml()}
     <section class="panel center">
       <h2>Ready when you are</h2>
       <p class="muted">Play an idea of at least two chords, then Submit.</p>
@@ -290,7 +336,6 @@ function renderRecordingScreen() {
     return;
   }
   shell(`
-    ${liveChordHtml()}
     <section class="panel center recording-screen">
       <h2 class="recording-pulse">● Recording</h2>
       <div class="level-meter">${Array.from({ length: 12 }, (_, i) => `<span class="bar" data-i="${i}"></span>`).join('')}</div>
@@ -337,20 +382,26 @@ function animateLevelMeter() {
 }
 
 function renderKeyChoice() {
+  const canCancel = !!state.keyDetector.confirmedKey;
   shell(`
     <section class="panel center">
-      <h2>More than one key fits</h2>
+      <h2>${canCancel ? 'Change key' : 'More than one key fits'}</h2>
       <p class="muted">Pick the one that sounds right.</p>
       <div class="key-options">
         ${state.keyChoiceCandidates
-          .map((c, i) => `<button class="big-button secondary" data-i="${i}">${keyLabel(c)} <span class="muted">(${Math.round(c.confidence * 100)}%)</span></button>`)
+          .map(
+            (c, i) =>
+              `<button class="big-button secondary" data-i="${i}">${keyLabel(c)} ${c.confidence != null ? `<span class="muted">(${Math.round(c.confidence * 100)}%)</span>` : '<span class="muted">(current)</span>'}</button>`
+          )
           .join('')}
       </div>
+      ${canCancel ? `<button id="cancel-key-change" class="link-button">cancel, keep ${keyLabel(state.keyDetector.confirmedKey)}</button>` : ''}
     </section>
   `);
   app.querySelectorAll('.key-options button').forEach((btn) =>
     btn.addEventListener('click', () => chooseKey(state.keyChoiceCandidates[Number(btn.dataset.i)]))
   );
+  app.querySelector('#cancel-key-change')?.addEventListener('click', () => setState({ screen: state.keyChoiceReturnScreen }));
 }
 
 function renderAskSwitch() {
@@ -371,19 +422,27 @@ function renderAskSwitch() {
 
 function renderChooseChord() {
   const key = state.keyDetector.confirmedKey;
+  const chords = state.takeChords.map(chordForEvent);
   const gradient = progressionGradient(
-    state.takeChords.map((c) => ({ quality: c.raw?.quality || 'maj', playStyle: { velocity: avg(c.velocities), spreadMs: c.spreadMs } }))
+    state.takeChords.map((c, i) => ({ quality: chords[i]?.quality || 'maj', playStyle: { velocity: avg(c.velocities), spreadMs: c.spreadMs } }))
   );
   shell(`
     <section class="panel">
-      <h2>${keyLabel(key)}</h2>
+      <div class="step-title">
+        <h2>Step 1 of 2 — pick where you left off</h2>
+      </div>
+      <p class="key-status">Key: <strong>${keyLabel(key)}</strong> <button id="change-key" class="link-button inline">change</button></p>
+      <p class="muted">Here's everything you just played, in order. The painted bar below shows each chord's own colour and how hard/soft you played it.</p>
       <div class="progression-painting" style="background:${gradient}"></div>
-      <p class="muted">Tap the chord you left off on.</p>
+      <p class="instruction">Tap the chord you want to build on — usually the last one you played.</p>
       <div class="chord-chips">
         ${state.takeChords
           .map(
             (c, i) =>
-              `<button class="chord-chip" data-i="${i}" ${c.raw ? '' : 'disabled'} style="border-color:${chordColor(c.raw?.quality || 'maj', { velocity: avg(c.velocities), spreadMs: c.spreadMs }).css}">${c.raw ? c.raw.symbol : '?'}</button>`
+              `<button class="chord-chip" data-i="${i}" ${chords[i] ? '' : 'disabled'} style="--chip-gradient:${chordColor(chords[i]?.quality || 'maj', { velocity: avg(c.velocities), spreadMs: c.spreadMs }).gradientCss}">
+                <span class="chip-index">${i + 1}</span>
+                <span class="chip-symbol">${chords[i] ? chords[i].symbol : '?'}</span>
+              </button>`
           )
           .join('')}
       </div>
@@ -392,6 +451,7 @@ function renderChooseChord() {
   app.querySelectorAll('.chord-chip').forEach((btn) =>
     btn.addEventListener('click', () => selectLeftOffChord(Number(btn.dataset.i)))
   );
+  app.querySelector('#change-key').addEventListener('click', () => openKeyChooser('chooseChord'));
 }
 
 function avg(arr) {
@@ -400,26 +460,38 @@ function avg(arr) {
 
 function renderSuggestions() {
   const key = state.keyDetector.confirmedKey;
-  const current = state.takeChords[state.currentChordIndex].raw;
+  const current = chordForEvent(state.takeChords[state.currentChordIndex]);
   const suggestions = getSuggestions(key, current, { stayDarkness: state.stayDarkness, outDarkness: state.outDarkness });
 
   shell(`
     <section class="panel">
-      <div class="suggestions-header">
-        <h2>${current.symbol} <span class="muted">in ${keyLabel(key)}</span></h2>
-        <label class="grey-toggle"><input type="checkbox" id="grey-toggle" ${state.greyOutsideKey ? 'checked' : ''}/> grey out notes outside the key</label>
+      <div class="step-title">
+        <button id="back-to-chords" class="back-button">← change starting chord</button>
+        <h2>Step 2 of 2 — what to play next</h2>
       </div>
+      <p class="key-status">You're on <strong>${current.symbol}</strong>, in <strong>${keyLabel(key)}</strong> <button id="change-key" class="link-button inline">change key</button></p>
 
       <div id="keyboard-view" class="keyboard"></div>
+      <label class="grey-toggle"><input type="checkbox" id="grey-toggle" ${state.greyOutsideKey ? 'checked' : ''}/> grey out notes outside the key</label>
 
       <div class="lanes">
-        ${laneHtml('stay', 'Stay in key', suggestions.stay, state.stayDarkness)}
-        ${laneHtml('out', 'Step out and come back', suggestions.out, state.outDarkness)}
+        ${laneHtml(
+          'stay',
+          'Stay in key',
+          'Keep developing the idea — these all belong to the key.',
+          suggestions.stay,
+          state.stayDarkness
+        )}
+        ${laneHtml(
+          'out',
+          'Step out and come back',
+          'A detour outside the key, with a short path back home.',
+          suggestions.out,
+          state.outDarkness
+        )}
       </div>
 
       ${favoriteSongsHtml(key)}
-
-      <button id="back-to-chords" class="link-button">← back to this take's chords</button>
     </section>
   `);
 
@@ -443,28 +515,39 @@ function chordPitchClasses(chord) {
   return notes.map(pitchClass);
 }
 
-function laneHtml(type, title, cards, darkness) {
+function laneHtml(type, title, subtitle, cards, darkness) {
   return `
     <div class="lane lane-${type}">
       <div class="lane-header">
-        <h3>${title}</h3>
+        <div>
+          <h3>${title}</h3>
+          <p class="lane-subtitle muted">${subtitle}</p>
+        </div>
         <div class="darkness-toggle">
           <button data-lane="${type}" data-dir="-1" class="${darkness < 0 ? 'active' : ''}">darker</button>
-          <button data-lane="${type}" data-dir="0" class="${darkness === 0 ? 'active' : ''}">—</button>
+          <button data-lane="${type}" data-dir="0" class="${darkness === 0 ? 'active' : ''}">neutral</button>
           <button data-lane="${type}" data-dir="1" class="${darkness > 0 ? 'active' : ''}">brighter</button>
         </div>
       </div>
       <div class="lane-cards">
         ${cards
-          .map(
-            (card, i) => `
-          <div class="suggestion-card" data-lane="${type}" data-i="${i}" style="background:${chordColor(card.chord.quality).css}22; border-left:4px solid ${chordColor(card.chord.quality).css}">
-            <div class="card-chord">${card.chord.symbol}</div>
-            <div class="card-path muted">→ ${card.path.map((p) => p.symbol).join(' → ')}</div>
-            <div class="card-label muted">${card.label}</div>
-            <button class="preview-btn" data-lane="${type}" data-i="${i}">▶ preview</button>
-          </div>`
-          )
+          .map((card, i) => {
+            const isSelected = state.selectedSuggestion && state.selectedSuggestion.root === card.chord.root && state.selectedSuggestion.quality === card.chord.quality;
+            const color = chordColor(card.chord.quality);
+            return `
+          <div class="suggestion-card${isSelected ? ' selected' : ''}" data-lane="${type}" data-i="${i}" data-root="${card.chord.root}" data-quality="${card.chord.quality}">
+            <div class="card-swatch" style="background:${color.gradientCss}"></div>
+            <div class="card-body">
+              <div class="card-top">
+                <span class="card-chord">${card.chord.symbol}</span>
+                <button class="preview-btn" data-lane="${type}" data-i="${i}" title="Preview">▶</button>
+              </div>
+              <div class="card-path">then <span class="path-chips">${card.path.map((p) => `<span class="path-chip">${p.symbol}</span>`).join('')}</span></div>
+              <div class="card-label muted">${card.label}</div>
+              <div class="card-match-badge">👈 you're playing this</div>
+            </div>
+          </div>`;
+          })
           .join('') || '<p class="muted">Nothing here at this setting — try a different brightness.</p>'}
       </div>
     </div>`;
@@ -486,6 +569,7 @@ function favoriteSongsHtml(key) {
 
 function bindSuggestionsListeners(suggestions, key) {
   app.querySelector('#back-to-chords').addEventListener('click', () => setState({ screen: 'chooseChord' }));
+  app.querySelector('#change-key').addEventListener('click', () => openKeyChooser('suggestions'));
   app.querySelector('#grey-toggle').addEventListener('change', (e) => setState({ greyOutsideKey: e.target.checked }));
 
   app.querySelectorAll('.darkness-toggle button').forEach((btn) =>
@@ -515,11 +599,13 @@ function bindSuggestionsListeners(suggestions, key) {
       const card = suggestions[lane][i];
       const sequence = [chordToMidiNotes(card.chord.root, card.chord.quality), ...card.path.map((p) => chordToMidiNotes(p.root, p.quality))];
       previewProgression(sequence);
+      fireworks.burst(chordColor(card.chord.quality).stops);
+      card.path.forEach((p, idx) => setTimeout(() => fireworks.burst(chordColor(p.quality).stops), (idx + 1) * 1050));
     })
   );
 
   if (state.inputMode === 'guitar') {
-    const current = state.takeChords[state.currentChordIndex].raw;
+    const current = chordForEvent(state.takeChords[state.currentChordIndex]);
     const shown = state.selectedSuggestion || current;
     const tabContainer = document.createElement('div');
     tabContainer.className = 'tab-view';
