@@ -29,9 +29,9 @@ function fireChordBurst(chord) {
   const key = `${chord.root}:${chord.quality}`;
   if (key === lastFiredChordKey) return;
   lastFiredChordKey = key;
-  // On the suggestions step the hardware panel's own embedded screen fireworks
-  // this chord in its per-note colours — the page-wide burst would just double up.
-  if (state.screen === 'suggestions') return;
+  // Once an instrument is connected the hardware panel's own embedded screen
+  // fireworks every chord in its per-note colours — the page-wide burst would just double up.
+  if (hardwarePanel) return;
   fireworks.burst(chordColor(chord.quality).stops);
 }
 
@@ -133,7 +133,7 @@ async function connectGuitar() {
       const evt = { notes, velocities: notes.map(() => 90), startedAt: performance.now(), endedAt: performance.now(), spreadMs: 120, bassNote };
       state.heldNotes = notes;
       state.liveChord = detectChord(notes, { bassNote, key: state.keyDetector.confirmedKey });
-      if (state.liveChord) fireworks.burst(chordColor(state.liveChord.quality).stops);
+      fireChordBurst(state.liveChord);
       registerChordPlayed(notes);
       if (state.recorder.recording) {
         state.recorder.addChordEvent(evt);
@@ -214,10 +214,6 @@ function selectLeftOffChord(index) {
 // ---------- Rendering ----------
 
 function render() {
-  if (hardwarePanel && state.screen !== 'suggestions') {
-    hardwarePanel.destroy();
-    hardwarePanel = null;
-  }
   if (state.screen === 'setup') return renderSetup();
   if (state.screen === 'idle') return renderIdle();
   if (state.screen === 'recording') return renderRecordingScreen();
@@ -235,13 +231,79 @@ function shell(innerHtml) {
         ${state.inputMode ? `<span class="input-mode-badge">${state.inputMode === 'midi' ? 'Piano / MIDI' : 'Guitar'}</span>` : ''}
       </header>
       ${state.inputMode ? liveChordHtml() : ''}
+      ${state.inputMode ? '<div id="hardware-view"></div>' : ''}
       <main>${innerHtml}</main>
       <div id="toast-container">${state.toast ? `<div class="toast">${state.toast}</div>` : ''}</div>
       ${progressModalHtml()}
     </div>
   `;
   attachGlobalListeners();
+  mountHardware();
   updateLiveMatchHighlight();
+}
+
+/** The hardware panel lives above <main> and persists across every screen once an
+ *  instrument is connected — recreated each full shell() render (infrequent: screen
+ *  changes and explicit toggles, never per-note), then immediately synced via refreshHardware(). */
+function mountHardware() {
+  if (!state.inputMode) {
+    if (hardwarePanel) {
+      hardwarePanel.destroy();
+      hardwarePanel = null;
+      keyboardDisplay = null;
+    }
+    return;
+  }
+  if (hardwarePanel) hardwarePanel.destroy();
+  hardwarePanel = new HardwarePanel(app.querySelector('#hardware-view'));
+  keyboardDisplay = new KeyboardDisplay(hardwarePanel.getKeysMount());
+  keyboardDisplay.previousVoicing = keyboardVoicingMemory;
+  keyboardDisplay.setGreyOutsideKey(state.greyOutsideKey);
+  refreshHardware();
+}
+
+/** Keys, the screen and the pads always track whatever you're actually playing right
+ *  now. Once you let go, the suggestions step falls back to the chord you're building
+ *  on; every other screen just goes dark until you press something again. */
+function refreshHardware() {
+  if (!hardwarePanel || !keyboardDisplay) return;
+  const key = state.keyDetector.confirmedKey;
+
+  if (state.liveChord) {
+    keyboardDisplay.showLiveNotes(state.heldNotes);
+    hardwarePanel.showChord(hardwareChordPayload(state.liveChord, key));
+    return;
+  }
+  if (state.heldNotes.length) {
+    keyboardDisplay.showLiveNotes(state.heldNotes);
+    hardwarePanel.showChord(liveNotesPayload(key));
+    return;
+  }
+
+  const fallback = fallbackChord();
+  if (fallback) {
+    keyboardDisplay.showChord({ pitchClasses: chordPitchClasses(fallback), key });
+    keyboardVoicingMemory = keyboardDisplay.previousVoicing;
+    hardwarePanel.showChord(hardwareChordPayload(fallback, key));
+  } else {
+    keyboardDisplay.clear();
+    hardwarePanel.showChord(null);
+  }
+}
+
+/** The chord to show on the hardware when nothing is currently held — only the
+ *  suggestions step has one (the chord you're building on); everywhere else is null. */
+function fallbackChord() {
+  if (state.screen !== 'suggestions' || state.currentChordIndex == null) return null;
+  const current = chordForEvent(state.takeChords[state.currentChordIndex]);
+  return state.selectedSuggestion || current;
+}
+
+/** 1+ notes held that don't (yet) resolve to a named chord — still worth lighting up. */
+function liveNotesPayload(key) {
+  const pcs = [...new Set(state.heldNotes.map(pitchClass))];
+  const noteNames = pcs.map((pc) => noteNameFromPitchClass(pc, key));
+  return { symbol: '', pitchClasses: pcs, noteNames };
 }
 
 function attachGlobalListeners() {
@@ -323,22 +385,7 @@ function renderLiveBar() {
   const bar = app.querySelector('.live-chord');
   if (bar) bar.textContent = state.liveChord ? state.liveChord.symbol : state.heldNotes.length ? '…' : '—';
   updateLiveMatchHighlight();
-  updateHardwareLive();
-}
-
-/** While on the suggestions step, the hardware screen/pads track whatever you're actually
- *  playing right now, falling back to the focused suggestion chord once you let go. */
-function updateHardwareLive() {
-  if (state.screen !== 'suggestions' || !hardwarePanel) return;
-  const key = state.keyDetector.confirmedKey;
-  if (state.liveChord) {
-    hardwarePanel.showChord(hardwareChordPayload(state.liveChord, key));
-    return;
-  }
-  if (state.heldNotes.length) return; // mid-chord, not enough notes yet — leave the last display up
-  const current = chordForEvent(state.takeChords[state.currentChordIndex]);
-  const shown = state.selectedSuggestion || current;
-  hardwarePanel.showChord(hardwareChordPayload(shown, key));
+  refreshHardware();
 }
 
 /** While browsing suggestions, highlight the card that matches what's currently being played. */
@@ -504,7 +551,6 @@ function renderSuggestions() {
       </div>
       <p class="key-status">You're on <strong>${current.symbol}</strong>, in <strong>${keyLabel(key)}</strong> <button id="change-key" class="link-button inline">change key</button></p>
 
-      <div id="hardware-view"></div>
       <label class="grey-toggle"><input type="checkbox" id="grey-toggle" ${state.greyOutsideKey ? 'checked' : ''}/> grey out notes outside the key</label>
 
       <div class="lanes">
@@ -527,22 +573,6 @@ function renderSuggestions() {
       ${favoriteSongsHtml(key)}
     </section>
   `);
-
-  // The suggestions panel re-renders its whole DOM subtree on every
-  // interaction, so both the hardware panel and keyboard container are
-  // fresh nodes each time — tear down the old particle loop before
-  // replacing it, but carry voicing memory across renders by hand so
-  // "closest to the previous chord" still means the previous *suggestion*,
-  // not just the previous render.
-  if (hardwarePanel) hardwarePanel.destroy();
-  hardwarePanel = new HardwarePanel(app.querySelector('#hardware-view'));
-  keyboardDisplay = new KeyboardDisplay(hardwarePanel.getKeysMount());
-  keyboardDisplay.previousVoicing = keyboardVoicingMemory;
-  keyboardDisplay.setGreyOutsideKey(state.greyOutsideKey);
-  const shownChord = state.selectedSuggestion || current;
-  keyboardDisplay.showChord({ pitchClasses: chordPitchClasses(shownChord), key });
-  hardwarePanel.showChord(hardwareChordPayload(shownChord, key));
-  keyboardVoicingMemory = keyboardDisplay.previousVoicing;
 
   bindSuggestionsListeners(suggestions, key);
 }
@@ -652,3 +682,4 @@ function bindSuggestionsListeners(suggestions, key) {
 }
 
 render();
+

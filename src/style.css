@@ -775,13 +775,27 @@ h1, h2, h3 {
   position: relative;
   z-index: 1;
   border-radius: 14px;
-  padding: 18px 18px 20px;
-  background: linear-gradient(155deg, #2e5636 0%, #1f3b26 45%, #122718 100%);
+  padding: 20px 18px 20px;
+  /* warm, slightly yellowed cream plastic — vintage synth casing rather than clean white */
+  background: linear-gradient(155deg, #fbf7ec 0%, #ece3cd 45%, #d6c9a8 100%);
   box-shadow:
-    inset 0 2px 2px rgba(255, 255, 255, 0.16),
-    inset 0 -16px 28px rgba(0, 0, 0, 0.45),
-    0 18px 40px rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(0, 0, 0, 0.4);
+    inset 0 2px 2px rgba(255, 255, 255, 0.7),
+    inset 0 -16px 26px rgba(90, 70, 30, 0.18),
+    0 18px 40px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(60, 45, 20, 0.35);
+}
+
+.hw-body::before {
+  /* thin brass pinstripe trim along the top edge — the one retro flourish */
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 16px;
+  right: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, #c9a24a 15%, #f1d98a 50%, #c9a24a 85%, transparent);
+  opacity: 0.85;
 }
 
 .hw-top {
@@ -829,7 +843,7 @@ h1, h2, h3 {
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.5rem;
-  color: rgba(255, 255, 255, 0.35);
+  color: rgba(50, 40, 20, 0.45);
   letter-spacing: 0.04em;
 }
 
@@ -976,9 +990,9 @@ h1, h2, h3 {
   /* KeyboardDisplay adds its own .keyboard class straight onto this element */
   margin-top: 2px;
   height: 120px;
-  background: linear-gradient(180deg, #0c1a10, #06100a);
+  background: linear-gradient(180deg, #1c1712, #0d0a07);
   border-radius: 8px;
-  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(255, 255, 255, 0.06);
   padding: 0 2px;
 }
 
@@ -1008,6 +1022,14 @@ h1, h2, h3 {
 
 .hw-keys-mount .key-dot {
   background: #ff8a3d;
+}
+
+.hw-keys-mount .key-live {
+  --key-color: #2fae55;
+  background: radial-gradient(circle at 50% 20%, #fff, var(--key-color) 70%) !important;
+  box-shadow: 0 0 12px 3px var(--key-color), inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+  color: #140f06;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
 }
 
 @media (max-width: 560px) {

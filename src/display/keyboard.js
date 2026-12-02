@@ -1,4 +1,5 @@
 import { isDiatonicToKey, pitchClass } from '../core/theory.js';
+import { noteColor } from './noteColors.js';
 
 const LOW_MIDI = 48; // C3
 const HIGH_MIDI = 83; // B5
@@ -101,8 +102,9 @@ export class KeyboardDisplay {
     const fingers = FINGER_SETS[sorted.length] || FINGER_SETS[5];
 
     for (const [midi, el] of this.keyEls) {
-      el.classList.remove('key-active', 'key-previous', 'key-outside-key');
+      el.classList.remove('key-active', 'key-previous', 'key-outside-key', 'key-live');
       el.innerHTML = '';
+      el.style.removeProperty('--key-color');
       if (key && this.greyOutsideKey && !isDiatonicToKey(pitchClass(midi), key)) {
         el.classList.add('key-outside-key');
       }
@@ -129,5 +131,25 @@ export class KeyboardDisplay {
     });
 
     this.previousVoicing = sorted;
+  }
+
+  /** Lights exactly the physical keys being held right now, in that note's own colour —
+   *  a raw "you are pressing this" readout, independent of any chord voicing/fingering. */
+  showLiveNotes(midiNotes) {
+    this.clear();
+    for (const midi of midiNotes) {
+      const el = this.keyEls.get(midi);
+      if (!el) continue;
+      el.classList.add('key-live');
+      el.style.setProperty('--key-color', noteColor(pitchClass(midi)));
+    }
+  }
+
+  clear() {
+    for (const [, el] of this.keyEls) {
+      el.classList.remove('key-active', 'key-previous', 'key-outside-key', 'key-live');
+      el.innerHTML = '';
+      el.style.removeProperty('--key-color');
+    }
   }
 }
