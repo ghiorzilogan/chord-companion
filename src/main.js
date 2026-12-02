@@ -14,6 +14,7 @@ import { KeyboardDisplay } from './display/keyboard.js';
 import { HardwarePanel } from './display/hardwarePanel.js';
 import { renderChordDiagram } from './display/guitarTab.js';
 import { Fireworks } from './display/fireworks.js';
+import { IntroScene } from './intro/introScene.js';
 import favoriteSongs from './data/favoriteSongs.json';
 
 const app = document.getElementById('app');
@@ -62,6 +63,7 @@ let guitarInput = null;
 let keyboardDisplay = null;
 let keyboardVoicingMemory = [];
 let hardwarePanel = null;
+let introScene = null;
 
 /** @param {{root:number, quality:string, symbol:string}|null} chord */
 function hardwareChordPayload(chord, key) {
@@ -120,7 +122,9 @@ async function connectMidi() {
     },
     onDevicesChange: (devices) => {
       state.midiDevices = devices;
-      if (state.screen === 'setup') render();
+      // The 3D intro doesn't show a device list and a re-render would reset its
+      // animation/camera state mid-flight — only the flat fallback needs this.
+      if (state.screen === 'setup' && !introScene) render();
     },
   });
   await midiInput.init();
@@ -345,7 +349,31 @@ function progressModalHtml() {
     </div>`;
 }
 
+/** The very first screen: a full-bleed 3D instrument picker (sand, sunset, a hero
+ *  keyboard prop, two clickable figurines). Falls back to the old flat buttons if
+ *  WebGL isn't available or the scene fails to build for any reason. */
 function renderSetup() {
+  app.innerHTML = `<div id="intro-root" class="intro-root"></div>`;
+  const container = app.querySelector('#intro-root');
+  try {
+    introScene = new IntroScene(container, {
+      onPick: async (mode) => {
+        introScene?.dispose();
+        introScene = null;
+        try {
+          if (mode === 'midi') await connectMidi();
+          else await connectGuitar();
+        } catch (e) {
+          renderSetupFallback(e.message);
+        }
+      },
+    });
+  } catch {
+    renderSetupFallback();
+  }
+}
+
+function renderSetupFallback(errorMessage) {
   shell(`
     <section class="panel">
       <h2>Choose your instrument</h2>
@@ -354,7 +382,7 @@ function renderSetup() {
         <button id="use-midi" class="big-button">🎹 Piano / MIDI</button>
         <button id="use-guitar" class="big-button">🎸 Guitar (v2)</button>
       </div>
-      <div id="setup-status" class="muted"></div>
+      <div id="setup-status" class="muted">${errorMessage || ''}</div>
     </section>
   `);
   app.querySelector('#use-midi').addEventListener('click', async () => {

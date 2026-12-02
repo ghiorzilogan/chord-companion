@@ -1053,3 +1053,42 @@ h1, h2, h3 {
     width: 100%;
   }
 }
+
+/* ================== 3D intro (instrument picker) ================== */
+
+.intro-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #1c2838;
+  z-index: 10;
+  transition: opacity 0.45s ease;
+  cursor: default;
+}
+
+.intro-root canvas {
+  display: block;
+}
+
+.intro-root.intro-fading {
+  opacity: 0;
+}
+
+.intro-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  font-family: 'Courier New', 'SF Mono', monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #2a2016;
+  background: rgba(255, 247, 230, 0.85);
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
