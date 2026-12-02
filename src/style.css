@@ -727,3 +727,307 @@ h1, h2, h3 {
   color: var(--muted);
   opacity: 0.5;
 }
+
+/* ================== Hardware keyboard panel ==================
+   A forest-green instrument sitting on a worn stage floor, with an
+   embedded screen (fireworks + chord readout) and 8 RGB pads. Replaces
+   the plain on-screen piano on the suggestions step. */
+
+.hw-rack {
+  position: relative;
+  margin: 18px -2px 22px;
+  padding: 26px 16px 34px;
+  border-radius: 20px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 115%, rgba(255, 90, 180, 0.16), transparent 42%),
+    radial-gradient(circle at 85% 110%, rgba(60, 200, 255, 0.14), transparent 45%),
+    linear-gradient(180deg, #141210 0%, #0a0908 55%, #050404 100%);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65), 0 18px 46px rgba(0, 0, 0, 0.5);
+}
+
+.hw-rack::before {
+  /* worn stage floor the rack is "resting" on */
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 2px, transparent 2px 92px),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(180deg, #1b1613 0%, #0f0c0a 100%);
+  box-shadow: inset 0 16px 30px rgba(0, 0, 0, 0.65);
+  z-index: 0;
+}
+
+.hw-rack::after {
+  /* grime / scuff texture */
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.hw-body {
+  position: relative;
+  z-index: 1;
+  border-radius: 14px;
+  padding: 18px 18px 20px;
+  background: linear-gradient(155deg, #2e5636 0%, #1f3b26 45%, #122718 100%);
+  box-shadow:
+    inset 0 2px 2px rgba(255, 255, 255, 0.16),
+    inset 0 -16px 28px rgba(0, 0, 0, 0.45),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+.hw-top {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 16px;
+}
+
+.hw-knobs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 8px;
+  padding-top: 2px;
+}
+
+.hw-knob {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  position: relative;
+  background: radial-gradient(circle at 35% 28%, #525252, #121212 72%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.6),
+    0 2px 3px rgba(0, 0, 0, 0.5);
+}
+
+.hw-knob::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  width: 2px;
+  height: 7px;
+  background: #ddd;
+  border-radius: 1px;
+  transform: translateX(-50%) rotate(calc(-18deg + 7deg * var(--i, 0)));
+}
+
+.hw-knob-label {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.5rem;
+  color: rgba(255, 255, 255, 0.35);
+  letter-spacing: 0.04em;
+}
+
+.hw-transport {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 2px;
+}
+
+.hw-tbtn {
+  width: 26px;
+  height: 14px;
+  border-radius: 3px;
+  border: none;
+  cursor: default;
+  background: linear-gradient(180deg, #343434 0%, #121212 100%);
+  color: #9fb6a3;
+  font-size: 0.5rem;
+  line-height: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.hw-tbtn-rec {
+  color: #ff5050;
+}
+
+.hw-screen-bezel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  background: linear-gradient(145deg, #050505, #1a1a1a);
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 4px 10px rgba(0, 0, 0, 0.7),
+    0 6px 14px rgba(0, 0, 0, 0.5);
+}
+
+.hw-screen-stripe {
+  align-self: flex-start;
+  font-size: 0.55rem;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+  color: #ff4d4d;
+  text-shadow: 0 0 6px rgba(255, 60, 60, 0.8);
+  background: #0c0c0c;
+  padding: 1px 7px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 80, 80, 0.3);
+}
+
+.hw-screen {
+  position: relative;
+  height: 150px;
+  border-radius: 6px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 30% 15%, rgba(40, 80, 65, 0.5), transparent 60%),
+    linear-gradient(180deg, #06110c 0%, #010302 100%);
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.85);
+}
+
+.hw-screen-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.hw-screen-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 14px;
+  pointer-events: none;
+  font-family: 'Courier New', 'SF Mono', monospace;
+  text-shadow: 0 0 10px rgba(130, 255, 200, 0.5);
+}
+
+.hw-chord-name {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #eafff2;
+  letter-spacing: 0.02em;
+}
+
+.hw-chord-notes {
+  font-size: 0.72rem;
+  color: rgba(170, 255, 210, 0.75);
+  margin-top: 4px;
+  letter-spacing: 0.1em;
+}
+
+.hw-screen-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 26%, transparent 72%, rgba(255, 255, 255, 0.05) 100%);
+}
+
+.hw-pads {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+  width: 112px;
+}
+
+.hw-pad {
+  --pad-color: #2a2a2a;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  position: relative;
+  background: linear-gradient(180deg, #2b2b2b, #0e0e0e);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.6);
+  transition: background 0.5s ease, box-shadow 0.5s ease;
+}
+
+.hw-pad-label {
+  position: absolute;
+  bottom: 2px;
+  right: 3px;
+  font-size: 0.42rem;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.hw-pad-active {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--pad-color) 65%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 0 14px 3px var(--pad-color),
+    0 0 28px 9px var(--pad-color);
+}
+
+.hw-keys-mount {
+  /* KeyboardDisplay adds its own .keyboard class straight onto this element */
+  margin-top: 2px;
+  height: 120px;
+  background: linear-gradient(180deg, #0c1a10, #06100a);
+  border-radius: 8px;
+  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(255, 255, 255, 0.04);
+  padding: 0 2px;
+}
+
+.hw-keys-mount .key-white {
+  background: linear-gradient(180deg, #f5f1e4 0%, #e3ddc8 94%, #c9c2a8 100%);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 -3px 4px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(255, 255, 255, 0.4);
+  color: #2a2a26;
+}
+
+.hw-keys-mount .key-black {
+  background: linear-gradient(180deg, #2b2b2e 0%, #0a0a0b 100%);
+  box-shadow: inset 0 -3px 5px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.5);
+  color: #cfcfcf;
+}
+
+.hw-keys-mount .key-active.key-white,
+.hw-keys-mount .key-active.key-black {
+  background: radial-gradient(circle at 50% 20%, #8be69b, #2fae55 70%);
+  box-shadow: 0 0 10px 2px rgba(90, 230, 140, 0.7), inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+  color: #06210f;
+}
+
+.hw-keys-mount .key-outside-key {
+  opacity: 0.3;
+}
+
+.hw-keys-mount .key-dot {
+  background: #ff8a3d;
+}
+
+@media (max-width: 560px) {
+  .hw-top {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: 'knobs transport' 'screen screen' 'pads pads';
+  }
+  .hw-knobs {
+    grid-area: knobs;
+  }
+  .hw-transport {
+    grid-area: transport;
+    flex-direction: row;
+    justify-content: flex-end;
+  }
+  .hw-screen-bezel {
+    grid-area: screen;
+  }
+  .hw-pads {
+    grid-area: pads;
+    width: 100%;
+  }
+}
