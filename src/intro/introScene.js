@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { playKickflip } from './foley.js';
 
 const SAND_COLOR = 0xcdb183;
-const CREAM = 0xf2e9d6;
-const BRASS = 0xc9a24a;
-const DARK = 0x1c1712;
+const CREAM = 0xf2ecdc;
+const BRASS = 0xe35b2b;
+const DARK = 0x141f1a;
 const WOOD = 0x8a5a2b;
 const WOOD_DARK = 0x4a2f18;
 
@@ -246,8 +246,8 @@ export class IntroScene {
     }
     this.pickables = [this.pianoPick, this.guitarPick];
 
-    this.labelPiano = this._makeLabel('🎹 PIANO / MIDI');
-    this.labelGuitar = this._makeLabel('🎸 GUITAR');
+    this.labelPiano = this._makeLabel('PIANO / MIDI');
+    this.labelGuitar = this._makeLabel('GUITAR');
     this.container.appendChild(this.labelPiano);
     this.container.appendChild(this.labelGuitar);
 

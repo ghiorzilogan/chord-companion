@@ -379,8 +379,8 @@ function renderSetupFallback(errorMessage) {
       <h2>Choose your instrument</h2>
       <p class="muted">Piano/MIDI first — it gives exact notes, velocity and timing. Guitar is a best-effort v2.</p>
       <div class="setup-options">
-        <button id="use-midi" class="big-button">🎹 Piano / MIDI</button>
-        <button id="use-guitar" class="big-button">🎸 Guitar (v2)</button>
+        <button id="use-midi" class="big-button">Piano / MIDI</button>
+        <button id="use-guitar" class="big-button">Guitar (v2)</button>
       </div>
       <div id="setup-status" class="muted">${errorMessage || ''}</div>
     </section>
@@ -639,7 +639,7 @@ function laneHtml(type, title, subtitle, cards, darkness) {
               </div>
               <div class="card-path">then <span class="path-chips">${card.path.map((p) => `<span class="path-chip">${p.symbol}</span>`).join('')}</span></div>
               <div class="card-label muted">${card.label}</div>
-              <div class="card-match-badge">👈 you're playing this</div>
+              <div class="card-match-badge">you're playing this</div>
             </div>
           </div>`;
           })

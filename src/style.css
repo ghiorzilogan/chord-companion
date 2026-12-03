@@ -1,20 +1,24 @@
 :root {
-  color-scheme: light;
-  --bg: #efeadb;
-  --panel: #faf8f0;
-  --panel-sub: #e9e3d1;
-  --text: #223123;
-  --muted: #71806d;
-  --accent: #3f6b47;
-  --accent-strong: #2a4a30;
-  --accent-bright: #6fae55;
-  --accent-wash: #dfeada;
-  --border: #d6cfb8;
-  --shadow-sm: 0 1px 2px rgba(35, 46, 32, 0.08);
-  --shadow-md: 0 4px 14px rgba(35, 46, 32, 0.12);
-  --shadow-lift: 0 8px 24px rgba(35, 46, 32, 0.16);
-  --record-color: #a8502f;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+  --bg: #141f1a;
+  --bg-raised: #1b2924;
+  --bg-sunk: #0d1613;
+  --surface: #f2ecdc;
+  --surface-dim: #d9d0b8;
+  --ink: #f2ecdc;
+  --ink-on-cream: #1b2924;
+  --muted: #5c6a5e;
+  --muted-on-dark: #8fa092;
+  --border: #2e3f37;
+  --border-on-cream: #c7bc9e;
+  --accent: #e35b2b;
+  --accent-ink: #1b1410;
+  --record: #c23b3b;
+  --key-ghost: #9c8f6f;
+  --shadow-sm: 0 1px 2px rgba(10, 16, 13, 0.35);
+  --shadow-md: 0 4px 14px rgba(10, 16, 13, 0.4);
+  --shadow-lift: 0 10px 28px rgba(5, 9, 7, 0.55);
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 * {
@@ -24,17 +28,29 @@
 body {
   margin: 0;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(ellipse at top, rgba(255, 255, 255, 0.35), transparent 60%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.16 0 0 0 0 0.24 0 0 0 0 0.18 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: radial-gradient(ellipse at top, rgba(242, 236, 220, 0.06), transparent 60%);
   background-attachment: fixed;
-  color: var(--text);
+  color: var(--ink);
   min-height: 100vh;
+  position: relative;
+}
+
+body::after {
+  /* the one grain layer for the whole app — print-stock texture, not reapplied per panel */
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 h1, h2, h3 {
-  font-family: 'Georgia', ui-serif, serif;
-  letter-spacing: -0.01em;
+  font-family: 'Anton', ui-sans-serif, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 #fireworks-canvas {
@@ -62,28 +78,31 @@ h1, h2, h3 {
 }
 
 .app-header h1 {
-  font-size: 1.4rem;
+  font-size: 1.7rem;
   margin: 0;
-  font-weight: 600;
-  color: var(--accent-strong);
+  color: var(--ink);
+  text-transform: uppercase;
 }
 
 .input-mode-badge {
-  font-size: 0.75rem;
+  font-size: 0.68rem;
   color: var(--muted);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-on-cream);
   border-radius: 999px;
-  padding: 2px 10px;
-  background: var(--panel);
+  padding: 3px 10px;
+  background: var(--surface);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .panel {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink-on-cream);
+  border: 1px solid var(--border-on-cream);
+  border-radius: 4px;
   padding: 22px;
   margin-bottom: 16px;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .panel.center {
@@ -91,10 +110,10 @@ h1, h2, h3 {
 }
 
 .panel-sub {
-  background: var(--panel-sub);
-  border-radius: 12px;
+  background: var(--surface-dim);
+  border-radius: 4px;
   padding: 14px 16px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-on-cream);
 }
 
 .muted {
@@ -103,46 +122,49 @@ h1, h2, h3 {
 }
 
 .big-button {
-  font-size: 1rem;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
   padding: 14px 22px;
-  border-radius: 12px;
+  border-radius: 4px;
   border: 1px solid transparent;
   background: var(--accent);
-  color: #fbf9f1;
+  color: var(--accent-ink);
   cursor: pointer;
   font-weight: 600;
-  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  box-shadow: var(--shadow-sm);
   transition: transform 0.08s, box-shadow 0.08s, background 0.15s;
 }
 
 .big-button:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: #c94e22;
 }
 
 .big-button:active:not(:disabled) {
   transform: translateY(1px);
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .big-button.secondary {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-on-cream);
+  color: var(--ink-on-cream);
   box-shadow: var(--shadow-sm);
 }
 
 .big-button.secondary:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent-strong);
+  color: var(--ink-on-cream);
 }
 
 .big-button.record {
-  background: var(--record-color);
-  color: #fdf6f1;
+  background: var(--record);
+  color: var(--surface);
 }
 
 .big-button.record:hover:not(:disabled) {
-  background: #8d4327;
+  background: #a62f2f;
 }
 
 .big-button:disabled {
@@ -168,15 +190,18 @@ h1, h2, h3 {
 .link-button {
   background: none;
   border: none;
-  color: var(--accent-strong);
+  color: var(--ink-on-cream);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   padding: 8px 0;
+  font-family: 'IBM Plex Mono', monospace;
+  text-decoration: underline;
+  text-decoration-color: var(--border-on-cream);
 }
 
 .link-button:hover {
   color: var(--accent);
-  text-decoration: underline;
+  text-decoration-color: var(--accent);
 }
 
 .live-bar {
@@ -184,9 +209,10 @@ h1, h2, h3 {
   justify-content: space-between;
   align-items: center;
   padding: 12px 18px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-on-cream);
+  border: 1px solid var(--border-on-cream);
+  border-radius: 4px;
   margin-bottom: 16px;
   position: sticky;
   top: 8px;
@@ -196,20 +222,20 @@ h1, h2, h3 {
 
 .live-label {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   font-weight: 600;
 }
 
 .live-chord {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--accent-strong);
+  font-family: 'Anton', sans-serif;
+  font-size: 1.6rem;
+  color: var(--ink-on-cream);
 }
 
 .recording-pulse {
-  color: var(--record-color);
+  color: var(--record);
   animation: pulse 1.2s infinite;
 }
 
@@ -230,8 +256,8 @@ h1, h2, h3 {
 .level-meter .bar {
   width: 8px;
   min-height: 4px;
-  background: var(--accent);
-  border-radius: 3px;
+  background: var(--ink-on-cream);
+  border-radius: 2px;
   transition: height 0.08s linear;
 }
 
@@ -256,13 +282,13 @@ h1, h2, h3 {
   align-items: center;
   gap: 2px;
   padding: 14px 18px 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--panel-sub);
-  color: var(--text);
+  border-radius: 4px;
+  border: 1px solid var(--border-on-cream);
+  background: var(--surface-dim);
+  color: var(--ink-on-cream);
   cursor: pointer;
-  font-weight: 600;
-  font-size: 1.05rem;
+  font-family: 'Anton', sans-serif;
+  font-size: 1.1rem;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   transition: transform 0.08s, box-shadow 0.12s;
@@ -274,8 +300,8 @@ h1, h2, h3 {
   top: 0;
   left: 0;
   right: 0;
-  height: 5px;
-  background: var(--chip-gradient, var(--accent));
+  height: 4px;
+  background: var(--chip-gradient, var(--border-on-cream));
 }
 
 .chord-chip:hover:not(:disabled) {
@@ -288,8 +314,9 @@ h1, h2, h3 {
 }
 
 .chip-index {
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   color: var(--muted);
+  font-family: 'IBM Plex Mono', monospace;
   font-weight: 500;
 }
 
@@ -302,17 +329,21 @@ h1, h2, h3 {
 
 .step-title h2 {
   margin: 0;
-  font-size: 1.15rem;
-  color: var(--accent-strong);
+  font-size: 1.3rem;
+  color: var(--ink);
+  text-transform: uppercase;
 }
 
 .back-button {
-  background: var(--panel-sub);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border-on-cream);
+  color: var(--ink-on-cream);
+  border-radius: 4px;
   padding: 6px 12px;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: var(--shadow-sm);
@@ -320,7 +351,6 @@ h1, h2, h3 {
 
 .back-button:hover {
   border-color: var(--accent);
-  color: var(--accent-strong);
 }
 
 .key-status {
@@ -331,8 +361,7 @@ h1, h2, h3 {
 .link-button.inline {
   display: inline;
   padding: 0 0 0 6px;
-  font-size: 0.8rem;
-  text-decoration: underline;
+  font-size: 0.78rem;
 }
 
 .instruction {
@@ -341,10 +370,10 @@ h1, h2, h3 {
 }
 
 .progression-painting {
-  height: 26px;
-  border-radius: 8px;
+  height: 24px;
+  border-radius: 3px;
   margin: 12px 0 18px;
-  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  box-shadow: var(--shadow-sm), inset 0 0 0 1px rgba(242, 236, 220, 0.3);
 }
 
 .suggestions-header {
@@ -357,7 +386,7 @@ h1, h2, h3 {
 }
 
 .grey-toggle {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -387,13 +416,14 @@ h1, h2, h3 {
 }
 
 .lane-header h3 {
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   margin: 0 0 2px;
-  color: var(--accent-strong);
+  color: var(--ink-on-cream);
+  text-transform: uppercase;
 }
 
 .lane-subtitle {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   margin: 0;
   max-width: 24ch;
 }
@@ -405,19 +435,21 @@ h1, h2, h3 {
 }
 
 .darkness-toggle button {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
   padding: 4px 8px;
-  background: var(--panel-sub);
-  border: 1px solid var(--border);
+  background: var(--surface-dim);
+  border: 1px solid var(--border-on-cream);
   color: var(--muted);
-  border-radius: 6px;
+  border-radius: 3px;
   cursor: pointer;
 }
 
 .darkness-toggle button.active {
-  background: var(--accent);
-  color: #fbf9f1;
-  border-color: var(--accent);
+  background: var(--ink-on-cream);
+  color: var(--surface);
+  border-color: var(--ink-on-cream);
 }
 
 .lane-cards {
@@ -430,10 +462,10 @@ h1, h2, h3 {
 
 .suggestion-card {
   position: relative;
-  border-radius: 10px;
+  border-radius: 4px;
   cursor: pointer;
-  background: var(--panel-sub);
-  border: 2px solid var(--border);
+  background: var(--surface-dim);
+  border: 2px solid var(--border-on-cream);
   overflow: hidden;
   display: flex;
   box-shadow: var(--shadow-sm);
@@ -450,8 +482,8 @@ h1, h2, h3 {
 }
 
 .suggestion-card.card-live-match {
-  border-color: var(--accent-bright);
-  box-shadow: 0 0 0 3px var(--accent-wash), var(--shadow-md);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(227, 91, 43, 0.2), var(--shadow-md);
 }
 
 .card-swatch {
@@ -472,13 +504,13 @@ h1, h2, h3 {
 }
 
 .card-chord {
-  font-weight: 700;
-  font-size: 1.25rem;
-  color: var(--accent-strong);
+  font-family: 'Anton', sans-serif;
+  font-size: 1.3rem;
+  color: var(--ink-on-cream);
 }
 
 .card-path {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
   margin-top: 4px;
   display: flex;
@@ -494,25 +526,29 @@ h1, h2, h3 {
 }
 
 .path-chip {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border-on-cream);
+  border-radius: 3px;
   padding: 1px 6px;
-  font-size: 0.78rem;
-  color: var(--text);
+  font-size: 0.75rem;
+  font-family: 'IBM Plex Mono', monospace;
+  color: var(--ink-on-cream);
 }
 
 .card-label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   margin-top: 4px;
 }
 
 .card-match-badge {
   display: none;
   margin-top: 6px;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-weight: 600;
-  color: var(--accent-strong);
+  color: var(--accent);
 }
 
 .card-live-match .card-match-badge {
@@ -521,9 +557,9 @@ h1, h2, h3 {
 
 .preview-btn {
   font-size: 0.85rem;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--accent-strong);
+  background: var(--surface);
+  border: 1px solid var(--border-on-cream);
+  color: var(--ink-on-cream);
   border-radius: 999px;
   width: 30px;
   height: 30px;
@@ -544,8 +580,8 @@ h1, h2, h3 {
   position: relative;
   height: 130px;
   margin: 16px 0;
-  background: var(--accent-strong);
-  border-radius: 12px;
+  background: var(--ink-on-cream);
+  border-radius: 4px;
   overflow: hidden;
   box-shadow: var(--shadow-md);
 }
@@ -554,7 +590,7 @@ h1, h2, h3 {
   position: absolute;
   top: 0;
   bottom: 0;
-  border: 1px solid rgba(34, 49, 35, 0.25);
+  border: 1px solid rgba(13, 22, 19, 0.3);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -563,28 +599,26 @@ h1, h2, h3 {
 }
 
 .key-white {
-  background: #f7f3e6;
+  background: var(--surface);
   z-index: 1;
-  color: var(--text);
+  color: var(--ink-on-cream);
 }
 
 .key-black {
-  background: #24352a;
+  background: #0d1613;
   height: 62%;
   z-index: 2;
-  color: #e9e3d1;
+  color: var(--surface-dim);
 }
 
 .key-outside-key {
   opacity: 0.35;
 }
 
-.key-active.key-white {
-  background: var(--accent-bright);
-}
-
+.key-active.key-white,
 .key-active.key-black {
   background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .key-dot {
@@ -593,7 +627,7 @@ h1, h2, h3 {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--record-color);
+  background: var(--key-ghost);
   left: 50%;
   transform: translateX(-50%);
 }
@@ -602,6 +636,7 @@ h1, h2, h3 {
   font-size: 0.65rem;
   font-weight: 700;
   margin-bottom: 2px;
+  font-family: 'IBM Plex Mono', monospace;
 }
 
 .favorites ul {
@@ -622,11 +657,11 @@ h1, h2, h3 {
 
 .tab-diagram {
   width: 120px;
-  color: var(--text);
+  color: var(--ink-on-cream);
 }
 
 .tab-dot {
-  fill: var(--accent);
+  fill: var(--ink-on-cream);
 }
 
 .toast {
@@ -634,12 +669,15 @@ h1, h2, h3 {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--accent-strong);
-  color: #fbf9f1;
+  background: var(--ink-on-cream);
+  color: var(--surface);
   padding: 10px 18px;
   border-radius: 999px;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   box-shadow: var(--shadow-lift);
   z-index: 50;
 }
@@ -648,13 +686,15 @@ h1, h2, h3 {
   position: fixed;
   bottom: 20px;
   right: 20px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-on-cream);
+  color: var(--ink-on-cream);
   border-radius: 999px;
   padding: 10px 14px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
   box-shadow: var(--shadow-md);
   z-index: 11;
 }
@@ -662,7 +702,7 @@ h1, h2, h3 {
 .progress-modal {
   position: fixed;
   inset: 0;
-  background: rgba(34, 49, 35, 0.45);
+  background: rgba(13, 22, 19, 0.65);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -670,8 +710,9 @@ h1, h2, h3 {
 }
 
 .progress-panel {
-  background: var(--panel);
-  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink-on-cream);
+  border-radius: 4px;
   padding: 20px;
   max-width: 480px;
   max-height: 70vh;
@@ -687,13 +728,18 @@ h1, h2, h3 {
   margin-bottom: 12px;
 }
 
+.progress-header h2 {
+  color: var(--ink-on-cream);
+}
+
 .progress-header button {
-  background: var(--panel-sub);
-  border: 1px solid var(--border);
-  color: var(--text);
-  border-radius: 6px;
+  background: var(--surface-dim);
+  border: 1px solid var(--border-on-cream);
+  color: var(--ink-on-cream);
+  border-radius: 3px;
   padding: 4px 10px;
   cursor: pointer;
+  font-family: 'IBM Plex Mono', monospace;
 }
 
 .progress-row {
@@ -702,48 +748,50 @@ h1, h2, h3 {
   gap: 6px;
   flex-wrap: wrap;
   padding: 6px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-on-cream);
 }
 
 .progress-root {
   width: 28px;
-  font-weight: 700;
+  font-family: 'Anton', sans-serif;
   color: var(--muted);
 }
 
 .progress-chip {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-family: 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
   padding: 3px 7px;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 
 .progress-chip.unlocked {
-  background: var(--accent);
-  color: #fbf9f1;
+  background: var(--ink-on-cream);
+  color: var(--surface);
 }
 
 .progress-chip.locked {
-  background: var(--panel-sub);
+  background: var(--surface-dim);
   color: var(--muted);
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 /* ================== Hardware keyboard panel ==================
-   A forest-green instrument sitting on a worn stage floor, with an
-   embedded screen (fireworks + chord readout) and 8 RGB pads. Replaces
-   the plain on-screen piano on the suggestions step. */
+   A field-instrument sitting on a worn stage floor, in the same near-black
+   forest-green + cream + single-orange-accent system as the rest of the
+   app, with an embedded screen (fireworks + chord readout) and 8 RGB pads.
+   Pads/keys keep their functional rainbow note-colors untouched. */
 
 .hw-rack {
   position: relative;
   margin: 18px -2px 22px;
   padding: 26px 16px 34px;
-  border-radius: 20px;
+  border-radius: 6px;
   overflow: hidden;
   background:
-    radial-gradient(circle at 18% 115%, rgba(255, 90, 180, 0.16), transparent 42%),
-    radial-gradient(circle at 85% 110%, rgba(60, 200, 255, 0.14), transparent 45%),
-    linear-gradient(180deg, #141210 0%, #0a0908 55%, #050404 100%);
-  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.65), 0 18px 46px rgba(0, 0, 0, 0.5);
+    radial-gradient(circle at 18% 115%, rgba(227, 91, 43, 0.08), transparent 42%),
+    linear-gradient(180deg, #121c17 0%, #0a120f 55%, #060b09 100%);
+  box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.6), 0 18px 46px rgba(0, 0, 0, 0.45);
 }
 
 .hw-rack::before {
@@ -755,38 +803,26 @@ h1, h2, h3 {
   background:
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.4) 0 2px, transparent 2px 92px),
     linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.35) 100%),
-    linear-gradient(180deg, #1b1613 0%, #0f0c0a 100%);
-  box-shadow: inset 0 16px 30px rgba(0, 0, 0, 0.65);
+    linear-gradient(180deg, #0f1613 0%, #080c0a 100%);
+  box-shadow: inset 0 16px 30px rgba(0, 0, 0, 0.6);
   z-index: 0;
-}
-
-.hw-rack::after {
-  /* grime / scuff texture */
-  content: '';
-  position: absolute;
-  inset: 0;
-  opacity: 0.4;
-  mix-blend-mode: overlay;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .hw-body {
   position: relative;
   z-index: 1;
-  border-radius: 14px;
+  border-radius: 5px;
   padding: 20px 18px 20px;
-  /* warm, slightly yellowed cream plastic — vintage synth casing rather than clean white */
-  background: linear-gradient(155deg, #fbf7ec 0%, #ece3cd 45%, #d6c9a8 100%);
+  background: linear-gradient(155deg, #1f2d27 0%, #182420 45%, #121c17 100%);
   box-shadow:
-    inset 0 2px 2px rgba(255, 255, 255, 0.7),
-    inset 0 -16px 26px rgba(90, 70, 30, 0.18),
-    0 18px 40px rgba(0, 0, 0, 0.5);
-  border: 1px solid rgba(60, 45, 20, 0.35);
+    inset 0 2px 2px rgba(242, 236, 220, 0.06),
+    inset 0 -16px 26px rgba(0, 0, 0, 0.3),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(242, 236, 220, 0.08);
 }
 
 .hw-body::before {
-  /* thin brass pinstripe trim along the top edge — the one retro flourish */
+  /* one thin accent pinstripe — the single orange use inside the rack */
   content: '';
   position: absolute;
   top: 7px;
@@ -794,8 +830,8 @@ h1, h2, h3 {
   right: 16px;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, #c9a24a 15%, #f1d98a 50%, #c9a24a 85%, transparent);
-  opacity: 0.85;
+  background: linear-gradient(90deg, transparent, var(--accent) 50%, transparent);
+  opacity: 0.75;
 }
 
 .hw-top {
@@ -818,9 +854,9 @@ h1, h2, h3 {
   height: 24px;
   border-radius: 50%;
   position: relative;
-  background: radial-gradient(circle at 35% 28%, #525252, #121212 72%);
+  background: radial-gradient(circle at 35% 28%, #3c3c3c, #0e0e0e 72%);
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    inset 0 1px 1px rgba(242, 236, 220, 0.3),
     inset 0 -2px 3px rgba(0, 0, 0, 0.6),
     0 2px 3px rgba(0, 0, 0, 0.5);
 }
@@ -832,7 +868,7 @@ h1, h2, h3 {
   left: 50%;
   width: 2px;
   height: 7px;
-  background: #ddd;
+  background: var(--surface-dim);
   border-radius: 1px;
   transform: translateX(-50%) rotate(calc(-18deg + 7deg * var(--i, 0)));
 }
@@ -842,8 +878,9 @@ h1, h2, h3 {
   bottom: -12px;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.5rem;
-  color: rgba(50, 40, 20, 0.45);
+  font-size: 0.48rem;
+  font-family: 'IBM Plex Mono', monospace;
+  color: rgba(242, 236, 220, 0.35);
   letter-spacing: 0.04em;
 }
 
@@ -857,18 +894,18 @@ h1, h2, h3 {
 .hw-tbtn {
   width: 26px;
   height: 14px;
-  border-radius: 3px;
+  border-radius: 2px;
   border: none;
   cursor: default;
-  background: linear-gradient(180deg, #343434 0%, #121212 100%);
-  color: #9fb6a3;
+  background: linear-gradient(180deg, #273530 0%, #0e1512 100%);
+  color: var(--muted-on-dark);
   font-size: 0.5rem;
   line-height: 14px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow: inset 0 1px 0 rgba(242, 236, 220, 0.1), 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .hw-tbtn-rec {
-  color: #ff5050;
+  color: var(--record);
 }
 
 .hw-screen-bezel {
@@ -876,37 +913,36 @@ h1, h2, h3 {
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  background: linear-gradient(145deg, #050505, #1a1a1a);
-  border-radius: 10px;
+  background: linear-gradient(145deg, #050807, #101613);
+  border-radius: 5px;
   padding: 10px;
   box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-    inset 0 4px 10px rgba(0, 0, 0, 0.7),
-    0 6px 14px rgba(0, 0, 0, 0.5);
+    inset 0 0 0 1px rgba(242, 236, 220, 0.04),
+    inset 0 4px 10px rgba(0, 0, 0, 0.65),
+    0 6px 14px rgba(0, 0, 0, 0.45);
 }
 
 .hw-screen-stripe {
+  /* silkscreen-style tag — neutral, so the orange stays reserved for actions/live-match */
   align-self: flex-start;
+  font-family: 'IBM Plex Mono', monospace;
   font-size: 0.55rem;
   letter-spacing: 0.15em;
   font-weight: 700;
-  color: #ff4d4d;
-  text-shadow: 0 0 6px rgba(255, 60, 60, 0.8);
-  background: #0c0c0c;
+  color: var(--muted-on-dark);
+  background: rgba(242, 236, 220, 0.08);
   padding: 1px 7px;
-  border-radius: 3px;
-  border: 1px solid rgba(255, 80, 80, 0.3);
+  border-radius: 2px;
+  border: 1px solid rgba(242, 236, 220, 0.15);
 }
 
 .hw-screen {
   position: relative;
   height: 150px;
-  border-radius: 6px;
+  border-radius: 3px;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 30% 15%, rgba(40, 80, 65, 0.5), transparent 60%),
-    linear-gradient(180deg, #06110c 0%, #010302 100%);
-  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.85);
+  background: linear-gradient(180deg, var(--bg-raised) 0%, var(--bg-sunk) 100%);
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
 }
 
 .hw-screen-canvas {
@@ -924,24 +960,24 @@ h1, h2, h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 14px;
+  padding-top: 12px;
   pointer-events: none;
-  font-family: 'Courier New', 'SF Mono', monospace;
-  text-shadow: 0 0 10px rgba(130, 255, 200, 0.5);
 }
 
 .hw-chord-name {
-  font-size: 1.6rem;
-  font-weight: 700;
-  color: #eafff2;
-  letter-spacing: 0.02em;
+  font-family: 'Anton', sans-serif;
+  font-size: 1.7rem;
+  color: var(--surface);
+  text-shadow: 0 0 14px rgba(242, 236, 220, 0.25);
 }
 
 .hw-chord-notes {
-  font-size: 0.72rem;
-  color: rgba(170, 255, 210, 0.75);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--muted-on-dark);
   margin-top: 4px;
   letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 .hw-screen-glass {
@@ -949,7 +985,7 @@ h1, h2, h3 {
   inset: 0;
   z-index: 3;
   pointer-events: none;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, transparent 26%, transparent 72%, rgba(255, 255, 255, 0.05) 100%);
+  background: linear-gradient(135deg, rgba(242, 236, 220, 0.06) 0%, transparent 26%, transparent 72%, rgba(242, 236, 220, 0.03) 100%);
 }
 
 .hw-pads {
@@ -961,12 +997,12 @@ h1, h2, h3 {
 }
 
 .hw-pad {
-  --pad-color: #2a2a2a;
+  --pad-color: #1b2924;
   aspect-ratio: 1;
-  border-radius: 4px;
+  border-radius: 3px;
   position: relative;
-  background: linear-gradient(180deg, #2b2b2b, #0e0e0e);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.6);
+  background: linear-gradient(180deg, #1c2621, #0a0f0c);
+  box-shadow: inset 0 1px 0 rgba(242, 236, 220, 0.06), 0 1px 2px rgba(0, 0, 0, 0.6);
   transition: background 0.5s ease, box-shadow 0.5s ease;
 }
 
@@ -974,8 +1010,9 @@ h1, h2, h3 {
   position: absolute;
   bottom: 2px;
   right: 3px;
-  font-size: 0.42rem;
-  color: rgba(255, 255, 255, 0.28);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.4rem;
+  color: rgba(242, 236, 220, 0.22);
 }
 
 .hw-pad-active {
@@ -990,23 +1027,23 @@ h1, h2, h3 {
   /* KeyboardDisplay adds its own .keyboard class straight onto this element */
   margin-top: 2px;
   height: 120px;
-  background: linear-gradient(180deg, #1c1712, #0d0a07);
-  border-radius: 8px;
-  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.6), inset 0 -2px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, #0e1613, #070b09);
+  border-radius: 4px;
+  box-shadow: inset 0 10px 18px rgba(0, 0, 0, 0.55), inset 0 -2px 0 rgba(242, 236, 220, 0.04);
   padding: 0 2px;
 }
 
 .hw-keys-mount .key-white {
-  background: linear-gradient(180deg, #f5f1e4 0%, #e3ddc8 94%, #c9c2a8 100%);
+  background: linear-gradient(180deg, var(--surface) 0%, var(--surface-dim) 94%, #beb393 100%);
   border: 1px solid rgba(0, 0, 0, 0.25);
-  box-shadow: inset 0 -3px 4px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(255, 255, 255, 0.4);
-  color: #2a2a26;
+  box-shadow: inset 0 -3px 4px rgba(0, 0, 0, 0.18), 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: var(--ink-on-cream);
 }
 
 .hw-keys-mount .key-black {
-  background: linear-gradient(180deg, #2b2b2e 0%, #0a0a0b 100%);
+  background: linear-gradient(180deg, #212b26 0%, #090d0b 100%);
   box-shadow: inset 0 -3px 5px rgba(0, 0, 0, 0.6), 0 2px 4px rgba(0, 0, 0, 0.5);
-  color: #cfcfcf;
+  color: var(--surface-dim);
 }
 
 .hw-keys-mount .key-active.key-white,
@@ -1021,7 +1058,7 @@ h1, h2, h3 {
 }
 
 .hw-keys-mount .key-dot {
-  background: #ff8a3d;
+  background: var(--key-ghost);
 }
 
 .hw-keys-mount .key-live {
@@ -1060,7 +1097,7 @@ h1, h2, h3 {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #1c2838;
+  background: #141f1a;
   z-index: 10;
   transition: opacity 0.45s ease;
   cursor: default;
@@ -1079,15 +1116,16 @@ h1, h2, h3 {
   top: 0;
   left: 0;
   pointer-events: none;
-  font-family: 'Courier New', 'SF Mono', monospace;
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: #2a2016;
-  background: rgba(255, 247, 230, 0.85);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-on-cream);
+  background: rgba(242, 236, 220, 0.9);
   padding: 4px 10px;
   border-radius: 999px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   white-space: nowrap;
   transition: opacity 0.25s ease;
   will-change: transform;
